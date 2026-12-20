@@ -33,17 +33,11 @@ jobs:
           git clone --recursive --branch "$REF" \
             https://github.com/hrydgard/ppsspp.git ppsspp
 
-      - name: Pasang SDK, NDK, CMake sesuai proyek
+      - name: Terima lisensi Android
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
-          cd ppsspp/android
-          NDK=$(grep -rhoE 'ndkVersion[ =]+"?[0-9.]+' build.gradle* 2>/dev/null | grep -oE '[0-9.]+$' | head -1 || true)
-          SDKV=$(grep -rhoE 'compileSdk(Version)?[ =]+[0-9]+' build.gradle* 2>/dev/null | grep -oE '[0-9]+$' | head -1 || true)
-          echo "NDK=$NDK SDK=$SDKV"
-          "$SDKM" "platform-tools" "cmake;3.22.1"
-          if [ -n "$NDK" ]; then "$SDKM" "ndk;$NDK"; fi
-          if [ -n "$SDKV" ]; then "$SDKM" "platforms;android-$SDKV"; fi
+          "$SDKM" "platform-tools" "cmake;3.22.1" || true
 
       - name: Build APK
         run: |
