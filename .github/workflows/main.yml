@@ -21,6 +21,10 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
       - name: Install SDK components
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
@@ -32,11 +36,20 @@ jobs:
           git clone --recursive --branch "$REF" \
             https://github.com/hrydgard/ppsspp.git ppsspp
 
+      - name: Lihat isi folder android
+        run: |
+          ls ppsspp/android
+          find ppsspp -maxdepth 3 -name "gradlew*"
+
       - name: Build APK
         run: |
           cd ppsspp/android
-          chmod +x gradlew
-          ./gradlew assembleOptimized --no-daemon --stacktrace
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleOptimized --no-daemon --stacktrace
+          else
+            gradle assembleOptimized --no-daemon --stacktrace
+          fi
 
       - name: Kumpulkan APK
         run: |
