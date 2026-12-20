@@ -27,4 +27,7 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platform-tools" "cmake;3.22.1"
 
-      - name: Clone PPSS
+      - name: Clone PPSSPP resmi
+        run: |
+          git clone --recursive --branch "$REF" \
+            https://github.
