@@ -1,0 +1,30 @@
+name: Build PPSSPP APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag/branch PPSSPP"
+        default: "master"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      REF: ${{ github.event.inputs.ref || 'master' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install SDK components
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platform-tools" "cmake;3.22.1"
+
+      - name: Clone PPSS
