@@ -6,6 +6,9 @@ on:
       ref:
         description: "Tag/branch PPSSPP"
         default: "master"
+      gradle:
+        description: "Versi Gradle"
+        default: "8.13"
 
 jobs:
   build:
@@ -23,7 +26,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.10.2"
+          gradle-version: ${{ github.event.inputs.gradle || '8.13' }}
 
       - name: Install SDK components
         run: |
@@ -36,27 +39,45 @@ jobs:
           git clone --recursive --branch "$REF" \
             https://github.com/hrydgard/ppsspp.git ppsspp
 
-      - name: Lihat isi folder android
+      - name: Info proyek
         run: |
-          ls ppsspp/android
-          find ppsspp -maxdepth 3 -name "gradlew*"
+          cd ppsspp/android
+          ls
+          gradle --version
+          grep -rn "com.android.tools.build" build.gradle* settings.gradle* 2>/dev/null || true
 
       - name: Build APK
         run: |
+          set -o pipefail
           cd ppsspp/android
           if [ -f gradlew ]; then
             chmod +x gradlew
-            ./gradlew assembleOptimized --no-daemon --stacktrace
+            ./gradlew assembleOptimized --no-daemon --console=plain 2>&1 | tee ../../build.log
           else
-            gradle assembleOptimized --no-daemon --stacktrace
+            gradle assembleOptimized --no-daemon --console=plain 2>&1 | tee ../../build.log
           fi
+
+      - name: Ringkasan error
+        if: failure()
+        run: |
+          grep -n -A12 "What went wrong" build.log | head -40 || true
+          grep -n "Exception" build.log | head -10 || true
 
       - name: Kumpulkan APK
         run: |
           mkdir -p out
           find ppsspp/android -name "*.apk" -path "*ptimized*" -exec cp {} out/ \;
+          ls -lh out
 
       - uses: actions/upload-artifact@v4
         with:
           name: PPSSPP-APK
           path: out/*.apk
+
+      - name: Simpan log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
